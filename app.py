@@ -1,5 +1,8 @@
+import base64
+import hmac
 import json
 import io
+import os
 import re
 from pathlib import Path
 from difflib import SequenceMatcher
@@ -8,13 +11,34 @@ from flask import Flask, render_template, request, jsonify, send_file, abort
 import barcode
 from barcode.writer import ImageWriter
 
+from vision import (
+    GeminiProduceScanner,
+    RateLimiter,
+    VisionConfigError,
+    VisionScanError,
+)
+
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "plu_data.json"
+MAX_SCAN_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MiB safety cap for t2.micro
 
 app = Flask(__name__)
 
 with open(DATA_PATH, "r", encoding="utf-8") as f:
     PLU_DB = json.load(f)
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, str(default)))
+    except ValueError:
+        return default
+
+
+SCAN_RATE_LIMITER = RateLimiter(
+    max_requests=_int_env("SCAN_RATE_LIMIT_PER_MIN", 60),
+    window_seconds=60.0,
+)
 
 
 def _normalize(text: str) -> str:
@@ -110,9 +134,93 @@ def api_barcode(plu: str):
     return send_file(buf, mimetype="image/png")
 
 
+SCANNER = GeminiProduceScanner(PLU_DB, find_matches_fn=find_matches)
+
+
+def _client_ip() -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+
+def _extract_frame_bytes() -> bytes:
+    """Extract raw image bytes from multipart form upload or JSON base64 body."""
+    if request.content_length and request.content_length > MAX_SCAN_UPLOAD_BYTES * 2:
+        abort(413, description="Image payload too large")
+
+    if "frame" in request.files:
+        data = request.files["frame"].read(MAX_SCAN_UPLOAD_BYTES + 1)
+        if len(data) > MAX_SCAN_UPLOAD_BYTES:
+            abort(413, description="Image exceeds 2 MB limit")
+        return data
+
+    payload = request.get_json(silent=True)
+    if isinstance(payload, dict) and isinstance(payload.get("image"), str):
+        raw_str = payload["image"].strip()
+        if raw_str.startswith("data:") and "," in raw_str:
+            raw_str = raw_str.split(",", 1)[1]
+        try:
+            data = base64.b64decode(raw_str, validate=True)
+        except Exception:
+            return b""
+        if len(data) > MAX_SCAN_UPLOAD_BYTES:
+            abort(413, description="Image exceeds 2 MB limit")
+        return data
+
+    return b""
+
+
 @app.route("/api/all")
 def api_all():
     return jsonify(PLU_DB)
+
+
+@app.route("/api/scan/status")
+def api_scan_status():
+    return jsonify({
+        "enabled": SCANNER.is_configured(),
+        "requires_pin": bool(os.environ.get("SCAN_ACCESS_PIN", "").strip()),
+        "model": SCANNER.model,
+    })
+
+
+@app.route("/api/scan", methods=["POST"])
+def api_scan():
+    expected_pin = os.environ.get("SCAN_ACCESS_PIN", "").strip()
+    if expected_pin:
+        provided_pin = request.headers.get("X-Scan-Pin", "").strip()
+        if not hmac.compare_digest(provided_pin, expected_pin):
+            return jsonify({
+                "error": "Scanner PIN required.",
+                "code": "pin_required",
+                "requires_pin": True,
+            }), 401
+
+    allowed, retry_after = SCAN_RATE_LIMITER.allow(_client_ip())
+    if not allowed:
+        resp = jsonify({
+            "error": "Too many scans — pause a moment and try again.",
+            "code": "rate_limited",
+        })
+        resp.status_code = 429
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp
+
+    raw_bytes = _extract_frame_bytes()
+    if not raw_bytes:
+        return jsonify({"error": "Missing or invalid image frame.", "code": "bad_image"}), 400
+
+    try:
+        result = SCANNER.scan_jpeg(raw_bytes)
+    except ValueError as exc:
+        return jsonify({"error": str(exc), "code": "bad_image"}), 400
+    except VisionConfigError as exc:
+        return jsonify({"error": str(exc), "code": "vision_unconfigured"}), 503
+    except VisionScanError as exc:
+        return jsonify({"error": str(exc), "code": "vision_failed"}), 502
+
+    return jsonify(result)
 
 
 if __name__ == "__main__":

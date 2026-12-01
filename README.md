@@ -12,6 +12,7 @@ Hands-free produce PLU lookup for Walmart Canada. Say or type a produce item, ge
 
 ## Features
 
+- **Hybrid live camera scanner:** instant on-device barcode & GS1 DataBar scanning plus zero-tap auto-capture Gemini Vision (`gemini-3.5-flash-lite`) across all 216 produce PLUs, with <1ms client-side SVG Code 128 rendering and a 1-tap variety switcher
 - Voice-first lookup using the Web Speech API (`en-CA`)
 - Fuzzy search across produce names and aliases
 - Code 128 barcode generation for fast register scanning
@@ -20,8 +21,8 @@ Hands-free produce PLU lookup for Walmart Canada. Say or type a produce item, ge
 
 ## Tech Stack
 
-- **Backend:** Flask, `python-barcode`, Pillow
-- **Frontend:** Jinja2, Tailwind CSS, TypeScript
+- **Backend:** Flask, `google-genai`, `python-barcode`, Pillow
+- **Frontend:** Jinja2, Tailwind CSS, TypeScript (ES modules, client-side Code 128 SVG + ZXing WASM barcode scanner)
 - **Testing:** pytest, Playwright
 - **Deploy:** Gunicorn-ready Flask app with Docker and Caddy config
 
@@ -42,10 +43,11 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 npm install
 npm run build
+export GEMINI_API_KEY="your-gemini-api-key"   # required for visual produce recognition
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`.
+Open `http://127.0.0.1:5000`. See `.env.example` for optional environment variables (`GEMINI_MODEL`, `SCAN_ACCESS_PIN`, `SCAN_RATE_LIMIT_PER_MIN`).
 
 ## Testing
 
@@ -58,3 +60,5 @@ python3 -m pytest
 - `GET /api/lookup?q=<item>` returns the best match plus alternatives.
 - `GET /api/barcode/<plu>.png` returns a Code 128 barcode image.
 - `GET /api/all` returns the full PLU dataset.
+- `GET /api/scan/status` returns whether Gemini visual scanning is configured and whether a PIN is required.
+- `POST /api/scan` accepts a JPEG camera frame (`multipart/form-data` `frame` or JSON `image`) and returns the matched PLU entry plus look-alike alternatives.

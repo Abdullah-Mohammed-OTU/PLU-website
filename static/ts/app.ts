@@ -1,3 +1,5 @@
+import { CameraScannerController } from "./camera.js";
+
 interface PLUEntry {
   plu: string;
   name: string;
@@ -306,6 +308,38 @@ function stopHandsFree(): void {
   setStatus("");
   releaseWakeLock();
 }
+
+// ------------------ Camera scanner ------------------
+
+const cameraBtn = qs<HTMLButtonElement>("#camera-btn");
+
+const cameraScanner = new CameraScannerController({
+  onSpeakMatch: (entry) => {
+    void speakMatch(entry);
+  },
+  onWakeLockChange: (active) => {
+    if (active) {
+      void acquireWakeLock();
+    } else if (!handsFree) {
+      void releaseWakeLock();
+    }
+  },
+  onResultAccepted: (entry, alternatives) => {
+    heard.textContent = `Camera scan: ${entry.name}`;
+    textInput.value = entry.name;
+    syncClearInput();
+    renderResult({
+      query: entry.name,
+      match: entry,
+      alternatives,
+    });
+  },
+});
+
+cameraBtn.addEventListener("click", () => {
+  if (handsFree) stopHandsFree();
+  void cameraScanner.open();
+});
 
 // ------------------ Wiring ------------------
 

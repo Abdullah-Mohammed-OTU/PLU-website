@@ -26,7 +26,7 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY app.py .
+COPY app.py vision.py ./
 COPY data ./data
 COPY templates ./templates
 COPY static/css ./static/css

@@ -3,10 +3,13 @@ the Web Speech API is not exercised because it's non-deterministic in
 headless browsers and requires OS-level audio."""
 from __future__ import annotations
 
+import io
+import json
 import re
 
 import pytest
-from playwright.sync_api import Page, expect
+from PIL import Image
+from playwright.sync_api import Page, Route, expect
 
 
 @pytest.fixture(autouse=True)
@@ -86,3 +89,75 @@ class TestTypedLookup:
         expect(text_input).to_have_value("")
         expect(clear_input).to_be_hidden()
         expect(page.locator("#result-card")).to_be_hidden()
+
+
+class TestCameraScannerUI:
+    def test_camera_button_visible_and_overlay_hidden(self, page: Page):
+        expect(page.locator("#camera-btn")).to_be_visible()
+        expect(page.locator("#scanner-overlay")).to_be_hidden()
+
+    def test_camera_scan_locks_renders_svg_barcode_and_switches_variety(self, page: Page):
+        scan_requests = 0
+
+        def _handle_scan(route: Route):
+            nonlocal scan_requests
+            scan_requests += 1
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps(
+                    {
+                        "match": {"plu": "4173", "unit": "KG", "name": "Apples Gala"},
+                        "alternatives": [
+                            {"plu": "3283", "unit": "KG", "name": "Apples Honeycrisp"},
+                            {"plu": "4131", "unit": "KG", "name": "Apples Fuji"},
+                        ],
+                        "confidence": "medium",
+                        "source": "visual",
+                        "latency_ms": 420,
+                    }
+                ),
+            )
+
+        page.route("**/api/scan", _handle_scan)
+        page.route(
+            "**/api/scan/status",
+            lambda r: r.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({"enabled": True, "requires_pin": False, "model": "gemini-3.5-flash-lite"}),
+            ),
+        )
+
+        # Open scanner overlay (gracefully handles headless browser without real webcam)
+        page.locator("#camera-btn").click()
+        expect(page.locator("#scanner-overlay")).to_be_visible()
+
+        # Upload a synthetic produce JPEG through the photo input
+        img = Image.new("RGB", (80, 80), (220, 40, 40))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG")
+        page.locator("#scanner-upload").set_input_files(
+            {"name": "apple.jpg", "mimeType": "image/jpeg", "buffer": buf.getvalue()}
+        )
+
+        # Auto-locks immediately on best guess + renders client-side SVG Code 128 barcode
+        expect(page.locator("#scanner-result")).to_be_visible()
+        expect(page.locator("#scanner-plu")).to_have_text("4173")
+        expect(page.locator("#scanner-name")).to_have_text("Apples Gala")
+        svg = page.locator("#scanner-barcode-slot svg")
+        expect(svg).to_be_visible()
+        assert svg.locator("rect").count() > 10
+
+        # Subtle "Wrong variety?" switcher swaps instantly with zero additional API calls
+        expect(page.locator("#scanner-alts-wrap")).to_be_visible()
+        page.locator("#scanner-alts .scanner-alt-chip", has_text="Apples Honeycrisp").click()
+        expect(page.locator("#scanner-plu")).to_have_text("3283")
+        expect(page.locator("#scanner-name")).to_have_text("Apples Honeycrisp")
+        assert scan_requests == 1
+
+        # Closing scanner syncs the locked item onto the main result card
+        page.locator("#scanner-close").click()
+        expect(page.locator("#scanner-overlay")).to_be_hidden()
+        expect(page.locator("#result-card")).to_be_visible()
+        expect(page.locator("#plu-code")).to_have_text("3283")

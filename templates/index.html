@@ -20,11 +20,19 @@
 
   <main class="max-w-4xl mx-auto px-6 py-8">
     <section class="bg-white rounded-2xl shadow p-6 mb-6">
-      <h2 class="text-lg font-semibold mb-2">Hands-free PLU lookup</h2>
-      <p class="text-sm text-slate-600 mb-2">Tap the microphone once to start. Say a produce name — the app will announce the PLU back to you and keep listening for the next item.</p>
+      <h2 class="text-lg font-semibold mb-2">Instant PLU lookup</h2>
+      <p class="text-sm text-slate-600 mb-2">Point your camera at any produce item for automatic PLU &amp; barcode lookup, or tap the mic for hands-free voice search.</p>
       <p class="text-xs text-slate-500 mb-5">Voice commands: <b>"clear"</b> (reset) · <b>"repeat"</b> (say it again) · <b>"stop"</b> (pause)</p>
 
       <div class="flex flex-col sm:flex-row gap-3">
+        <button id="camera-btn" type="button"
+          class="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 active:scale-95 transition shadow">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M1 8a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 018.07 3h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0016.07 6H17a2 2 0 012 2v7a2 2 0 01-2 2H3a2 2 0 01-2-2V8zm13.5 3a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM10 14a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+          </svg>
+          <span>Scan camera</span>
+        </button>
+
         <button id="mic-btn" type="button"
           class="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0071ce] text-white font-semibold hover:bg-[#005bb0] active:scale-95 transition shadow">
           <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
@@ -92,6 +100,117 @@
     </footer>
   </main>
 
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <!-- Full-viewport mobile-first camera scanner overlay -->
+  <div id="scanner-overlay" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col" role="dialog" aria-modal="true" aria-label="Camera produce scanner">
+    <!-- Top half: live rear camera viewfinder -->
+    <div id="scanner-viewfinder" class="relative flex-1 min-h-[42%] max-h-[52%] bg-black overflow-hidden select-none cursor-pointer">
+      <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+      <!-- Subtle vignette + corner reticle -->
+      <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div id="scanner-reticle" class="scanner-reticle">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+          <span class="scan-line"></span>
+        </div>
+      </div>
+
+      <!-- Top controls bar -->
+      <div class="absolute top-0 inset-x-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent">
+        <button id="scanner-close" type="button" aria-label="Close camera scanner"
+          class="scanner-icon-btn" onclick="event.stopPropagation()">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M5.22 5.22a.75.75 0 011.06 0L10 8.94l3.72-3.72a.75.75 0 111.06 1.06L11.06 10l3.72 3.72a.75.75 0 11-1.06 1.06L10 11.06l-3.72 3.72a.75.75 0 01-1.06-1.06L8.94 10 5.22 6.28a.75.75 0 010-1.06z" clip-rule="evenodd" />
+          </svg>
+        </button>
+
+        <span id="scanner-pill" data-mode="idle" class="scanner-pill">Starting camera…</span>
+
+        <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+          <button id="scanner-torch" type="button" aria-label="Toggle flashlight" aria-pressed="false"
+            class="hidden scanner-icon-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M11.983 1.907a.75.75 0 00-1.292-.657l-8.5 9.5A.75.75 0 002.75 12h6.572l-1.305 6.093a.75.75 0 001.292.657l8.5-9.5A.75.75 0 0017.25 8h-6.572l1.305-6.093z" />
+            </svg>
+          </button>
+          <button id="scanner-speak" type="button" aria-label="Toggle spoken PLU readback" aria-pressed="false" title="Voice readback OFF"
+            class="scanner-icon-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M10.5 3.75a.75.75 0 00-1.264-.546L5.203 7H2.667a.75.75 0 00-.7.48A6.985 6.985 0 001.5 10c0 .887.165 1.737.468 2.52.111.29.39.48.7.48h2.535l4.033 3.796a.75.75 0 001.264-.546V3.75zM16.45 5.05a.75.75 0 00-1.06 1.061 5.5 5.5 0 010 7.778.75.75 0 001.06 1.06 7 7 0 000-9.899z" />
+              <path d="M14.329 7.172a.75.75 0 00-1.061 1.06 2.5 2.5 0 010 3.536.75.75 0 001.06 1.06 4 4 0 000-5.656z" />
+            </svg>
+          </button>
+          <button id="scanner-upload-btn" type="button" aria-label="Scan from photo" title="Scan photo"
+            class="scanner-icon-btn text-xs font-semibold px-2.5 w-auto">
+            Photo
+          </button>
+          <input id="scanner-upload" type="file" accept="image/*" capture="environment" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Optional PIN prompt (shown only when SCAN_ACCESS_PIN is configured on server) -->
+      <div id="scanner-pin-wrap" class="hidden absolute inset-0 bg-slate-950/85 flex items-center justify-center p-5" onclick="event.stopPropagation()">
+        <form id="scanner-pin-form" class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-xl">
+          <p class="text-sm font-bold text-slate-900 mb-1">Scanner PIN required</p>
+          <p class="text-xs text-slate-500 mb-3">Enter your store scanner PIN once to unlock camera recognition.</p>
+          <input id="scanner-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900 mb-3 focus:border-[#0071ce] outline-none" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0071ce] text-white font-semibold">Unlock scanner</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bottom half: instant PLU + client-rendered Code 128 barcode sheet -->
+    <div class="flex-1 bg-white rounded-t-3xl -mt-3 relative z-10 px-5 pt-4 pb-5 flex flex-col justify-between overflow-y-auto shadow-2xl">
+      <!-- Waiting / error prompt -->
+      <div id="scanner-empty" class="my-auto text-center py-6">
+        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#0071ce] mx-auto mb-3 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h3a1 1 0 010 2H5v2a1 1 0 01-2 0V4zm10-1a1 1 0 100 2h2v2a1 1 0 102 0V4a1 1 0 00-1-1h-3zM4 13a1 1 0 011 1v2h2a1 1 0 110 2H4a1 1 0 01-1-1v-3a1 1 0 011-1zm12 0a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 110-2h2v-2a1 1 0 011-1z" clip-rule="evenodd" />
+          </svg>
+        </div>
+        <p id="scanner-empty-title" class="text-base font-bold text-slate-900">Point at any produce item</p>
+        <p id="scanner-empty-sub" class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Auto-scans when steady — no tap needed.</p>
+      </div>
+
+      <!-- Locked result + scannable SVG barcode + subtle variety switcher -->
+      <div id="scanner-result" class="hidden flex flex-col gap-3 max-w-md w-full mx-auto">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="scanner-unit" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ffc220] text-slate-900"></span>
+              <span id="scanner-meta" class="text-[11px] font-medium text-slate-500"></span>
+            </div>
+            <p id="scanner-name" class="text-xl font-bold text-slate-900 leading-tight mt-1 truncate"></p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">PLU</p>
+            <p id="scanner-plu" class="text-4xl font-black text-[#0071ce] leading-none tracking-wide"></p>
+          </div>
+        </div>
+
+        <!-- Pure white, high-contrast Code 128 SVG container for POS register scanners -->
+        <div class="bg-white border-2 border-slate-200 rounded-2xl p-3 flex items-center justify-center">
+          <div id="scanner-barcode-slot" class="w-full max-w-[320px]"></div>
+        </div>
+
+        <!-- Subtle "Wrong variety?" 1-tap switcher -->
+        <div id="scanner-alts-wrap" class="hidden">
+          <p class="text-[11px] font-medium text-slate-400 mb-1.5">Wrong variety? Tap to switch:</p>
+          <div id="scanner-alts" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 text-[11px] text-slate-400 mt-3">
+        <span>Move to next item to auto-scan</span>
+        <span>·</span>
+        <button id="scanner-rescan" type="button" class="font-semibold text-[#0071ce] hover:underline">Rescan now</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

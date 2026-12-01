@@ -7,6 +7,11 @@ services:
       - "8080"
     environment:
       PORT: "8080"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_MEDIA_RESOLUTION: ${GEMINI_MEDIA_RESOLUTION:-medium}
+      SCAN_ACCESS_PIN: ${SCAN_ACCESS_PIN:-}
+      SCAN_RATE_LIMIT_PER_MIN: ${SCAN_RATE_LIMIT_PER_MIN:-60}
     restart: unless-stopped
 
   caddy:

@@ -2,6 +2,7 @@
   "name": "walmart-plu-voice",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch"

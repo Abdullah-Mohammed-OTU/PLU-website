@@ -1,4 +1,4 @@
-"use strict";
+import { CameraScannerController } from "./camera.js";
 const qs = (sel) => {
     const el = document.querySelector(sel);
     if (!el)
@@ -290,6 +290,36 @@ function stopHandsFree() {
     setStatus("");
     releaseWakeLock();
 }
+// ------------------ Camera scanner ------------------
+const cameraBtn = qs("#camera-btn");
+const cameraScanner = new CameraScannerController({
+    onSpeakMatch: (entry) => {
+        void speakMatch(entry);
+    },
+    onWakeLockChange: (active) => {
+        if (active) {
+            void acquireWakeLock();
+        }
+        else if (!handsFree) {
+            void releaseWakeLock();
+        }
+    },
+    onResultAccepted: (entry, alternatives) => {
+        heard.textContent = `Camera scan: ${entry.name}`;
+        textInput.value = entry.name;
+        syncClearInput();
+        renderResult({
+            query: entry.name,
+            match: entry,
+            alternatives,
+        });
+    },
+});
+cameraBtn.addEventListener("click", () => {
+    if (handsFree)
+        stopHandsFree();
+    void cameraScanner.open();
+});
 // ------------------ Wiring ------------------
 textForm.addEventListener("submit", (e) => {
     e.preventDefault();
