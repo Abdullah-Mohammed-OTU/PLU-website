@@ -11,6 +11,11 @@ from vision import RateLimiter
 
 
 class TestIndex:
+    def test_healthz_returns_ok(self, client):
+        res = client.get("/healthz")
+        assert res.status_code == 200
+        assert res.get_json() == {"status": "ok"}
+
     def test_index_returns_html(self, client):
         res = client.get("/")
         assert res.status_code == 200

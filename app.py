@@ -93,6 +93,11 @@ def find_matches(query: str, limit: int = 5) -> list[dict]:
     return results
 
 
+@app.route("/healthz")
+def healthz():
+    return jsonify({"status": "ok"})
+
+
 @app.route("/")
 def index():
     return render_template("index.html", total_items=len(PLU_DB))
