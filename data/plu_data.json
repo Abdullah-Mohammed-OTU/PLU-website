@@ -90,6 +90,7 @@
   {"plu": "7113", "unit": "EA", "name": "Garlic Stem", "aliases": ["garlic stems", "garlic scape", "garlic scapes"]},
   {"plu": "3160", "unit": "KG", "name": "Gai Lan", "aliases": ["gailan", "chinese broccoli"]},
   {"plu": "4612", "unit": "KG", "name": "Ginger Root", "aliases": ["ginger"]},
+  {"plu": "94613", "unit": "KG", "name": "Ginger Root Organic", "aliases": ["organic ginger root", "organic ginger", "ginger organic"]},
   {"plu": "3038", "unit": "EA", "name": "Granadilla", "aliases": ["granadilla fruit"]},
   {"plu": "4289", "unit": "EA", "name": "Grapefruit Red", "aliases": ["red grapefruit", "grapefruit"]},
   {"plu": "3501", "unit": "KG", "name": "Grapes Carnival", "aliases": ["carnival grapes"]},
@@ -123,6 +124,7 @@
   {"plu": "4309", "unit": "KG", "name": "Lychee Fruit", "aliases": ["lychee", "lychees"]},
 
   {"plu": "4055", "unit": "KG", "name": "Mandarins", "aliases": ["mandarin", "mandarin oranges"]},
+  {"plu": "3386", "unit": "KG", "name": "Mandarins Stem", "aliases": ["stem mandarin", "stem mandarins", "mandarins with stems", "stem and leaf mandarins", "mandarin stem"]},
   {"plu": "4312", "unit": "EA", "name": "Mango Ataulfo Yellow", "aliases": ["ataulfo mango", "yellow mango", "honey mango"]},
   {"plu": "4777", "unit": "EA", "name": "Mango Ataulfo Yellow Case", "aliases": ["ataulfo mango case", "yellow mango case"]},
   {"plu": "4315", "unit": "KG", "name": "Mango Baby", "aliases": ["baby mango", "baby mangoes"]},
@@ -226,12 +228,12 @@
   {"plu": "3275", "unit": "KG", "name": "Yam Yellow", "aliases": ["yellow yam"]},
   {"plu": "4819", "unit": "KG", "name": "Yucca Root", "aliases": ["yucca", "cassava", "manioc"]},
   {"plu": "3276", "unit": "KG", "name": "Yam White", "aliases": ["white yam"]},
-  {"plu": "0222", "unit": "KG", "name": "Yellow Turmeric", "aliases": ["turmeric", "yellow turmeric root"]},
+  {"plu": "0222", "unit": "EA", "name": "Yellow Turmeric", "aliases": ["turmeric", "yellow turmeric root"]},
   {"plu": "3164", "unit": "KG", "name": "Yu Choy Jr", "aliases": ["yu choy", "yu choy junior", "yuchoy", "yuchoy jr"]},
 
   {"plu": "4067", "unit": "KG", "name": "Zucchini Green", "aliases": ["green zucchini", "zucchini", "courgette"]},
   {"plu": "4086", "unit": "KG", "name": "Zucchini Yellow", "aliases": ["yellow zucchini", "yellow courgette"]},
-  {"plu": "3060", "unit": "KG", "name": "Zucchini Grey", "aliases": ["grey zucchini", "gray zucchini"]},
+  {"plu": "4785", "unit": "KG", "name": "Zucchini Grey", "aliases": ["grey zucchini", "gray zucchini"]},
 
   {"plu": "1225", "unit": "EA", "name": "Christmas Tree", "aliases": ["xmas tree", "outdoor floral christmas tree"]}
 ]

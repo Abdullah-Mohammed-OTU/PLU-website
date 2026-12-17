@@ -2,7 +2,7 @@
 
 Hands-free produce PLU lookup for Walmart Canada. Say or type a produce item, get the matching PLU, and display a scannable Code 128 barcode.
 
-[Link to website.](https://walmartplu.duckdns.org/)
+[Link to website.](https://plu-website.onrender.com)
 
 ## Screenshots
 
@@ -12,7 +12,7 @@ Hands-free produce PLU lookup for Walmart Canada. Say or type a produce item, ge
 
 ## Features
 
-- **Hybrid live camera scanner:** instant on-device barcode & GS1 DataBar scanning plus zero-tap auto-capture Gemini Vision (`gemini-3.5-flash-lite`) across all 216 produce PLUs, with <1ms client-side SVG Code 128 rendering and a 1-tap variety switcher
+- **Hybrid live camera scanner:** instant on-device barcode & GS1 DataBar scanning plus zero-tap auto-capture Gemini Vision (`gemini-3.5-flash-lite`) across all 218 produce PLUs, with <1ms client-side SVG Code 128 rendering and a 1-tap variety switcher
 - Voice-first lookup using the Web Speech API (`en-CA`)
 - Fuzzy search across produce names and aliases
 - Code 128 barcode generation for fast register scanning
@@ -28,7 +28,7 @@ Hands-free produce PLU lookup for Walmart Canada. Say or type a produce item, ge
 
 ## Data
 
-`data/plu_data.json` is transcribed from the Dept. 94 Produce PLU Chart - 2026 Q2 (National). Each entry includes:
+`data/plu_data.json` is transcribed from the Dept. 94 Produce PLU Chart - 2026 Q3 (National). Each entry includes:
 
 - `plu`: numeric PLU or item code
 - `unit`: `KG` or `EA`

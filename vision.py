@@ -61,7 +61,7 @@ LOOKALIKE_FAMILIES: list[list[str]] = [
     ["3111", "3112", "4395"],  # Papaya varieties
     ["4299", "3216"],  # Guava big / small
     ["4032", "3421"],  # Watermelon large / mini
-    ["4067", "3060", "4086"],  # Zucchini green / grey / yellow
+    ["4067", "4785", "4086"],  # Zucchini green / grey / yellow
     ["4065", "4688", "4689", "4682"],  # Bell peppers
     ["4686", "4696", "4720", "4710"],  # Hot chili peppers
     ["4959", "4312", "4315"],  # Mangoes

@@ -85,6 +85,9 @@ class TestFindMatches:
             ("white yam", "3276"),
             ("cassava", "4819"),
             ("yellow turmeric", "0222"),
+            ("stem mandarin", "3386"),
+            ("gray zucchini", "4785"),
+            ("organic ginger", "94613"),
         ],
     )
     def test_common_lookups(self, query, expected_plu):
